@@ -45,3 +45,17 @@ jobs:
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/dofus-${{ matrix.service }}:latest
             ${{ secrets.DOCKERHUB_USERNAME }}/dofus-${{ matrix.service }}:${{ github.sha }}
+
+      # Bonus : scan de vulnérabilités de l'image publiée avec Trivy.
+      # On lance l'image officielle aquasec/trivy avec une version FIXÉE
+      # (pas "latest") pour savoir exactement quel outil tourne dans la CI.
+      # --exit-code 0 : le rapport est affiché mais ne bloque pas le workflow
+      # (choix assumé pour un projet étudiant, voir DECISIONS.md).
+      - name: Scan Trivy de l'image ${{ matrix.service }}
+        run: |
+          docker run --rm aquasec/trivy:0.58.1 image \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --exit-code 0 \
+            --no-progress \
+            ${{ secrets.DOCKERHUB_USERNAME }}/dofus-${{ matrix.service }}:${{ github.sha }}

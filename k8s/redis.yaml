@@ -5,6 +5,8 @@ metadata:
   name: redis
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: redis
@@ -16,8 +18,18 @@ spec:
       containers:
         - name: redis
           image: redis:7-alpine
+          # appendonly : chaque écriture est enregistrée dans /data
+          # (sinon Redis ne sauvegarde sur disque que toutes les X minutes)
+          args: ["redis-server", "--appendonly", "yes"]
           ports:
             - containerPort: 6379
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: redis-data
 ---
 # Service "redis" : nom DNS utilisé par le backend (redis:6379)
 apiVersion: v1

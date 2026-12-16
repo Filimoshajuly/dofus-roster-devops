@@ -19,8 +19,15 @@ spec:
           ports:
             - containerPort: 80
           env:
+            # Mot de passe lu depuis le Secret, puis réutilisé dans l'URL
+            # grâce à la syntaxe $(VARIABLE) de Kubernetes
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: POSTGRES_PASSWORD
             - name: DATABASE_URL
-              value: postgres://postgres:postgres@db:5432/postgres
+              value: postgres://postgres:$(POSTGRES_PASSWORD)@db:5432/postgres
             - name: REDIS_URL
               value: redis://redis:6379/0
 ---

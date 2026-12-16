@@ -3,13 +3,56 @@ import redis
 from flask import Flask, jsonify
 import os
 import socket
+import time
 
 app = Flask(__name__)
 
 # Connexion à PostgreSQL pour récupérer les données des personnages
 DATABASE_URL = os.getenv('DATABASE_URL', 'postgres://postgres@db:5432/postgres')
-conn = psycopg2.connect(DATABASE_URL)
-cursor = conn.cursor()
+
+# Bonus "reconnexion" : on n'ouvre plus une connexion unique au démarrage
+# (elle restait morte si Postgres redémarrait). La connexion est ouverte
+# à la demande et recréée si elle est fermée.
+conn = None
+
+
+def get_cursor():
+    """Retourne un curseur sur une connexion valide, en (re)connectant si besoin."""
+    global conn
+    if conn is None or conn.closed:
+        # Quelques tentatives si Postgres n'est pas encore prêt
+        for tentative in range(1, 11):
+            try:
+                conn = psycopg2.connect(DATABASE_URL)
+                conn.autocommit = True
+                print(f"Connexion à Postgres OK (tentative {tentative})", flush=True)
+                break
+            except psycopg2.OperationalError as e:
+                print(f"Postgres indisponible (tentative {tentative}/10) : {e}", flush=True)
+                time.sleep(2)
+        else:
+            raise RuntimeError("Impossible de se connecter à Postgres")
+    return conn.cursor()
+
+
+def fetch_characters():
+    """Lit les personnages ; en cas de connexion perdue, on reconnecte et on réessaie une fois."""
+    global conn
+    query = "SELECT name, class, level, achievements, alignment FROM characters ORDER BY achievements DESC"
+    try:
+        cursor = get_cursor()
+        cursor.execute(query)
+        return cursor.fetchall()
+    except (psycopg2.OperationalError, psycopg2.InterfaceError) as e:
+        print(f"Connexion Postgres perdue, reconnexion : {e}", flush=True)
+        try:
+            conn.close()
+        except Exception:
+            pass
+        conn = None
+        cursor = get_cursor()
+        cursor.execute(query)
+        return cursor.fetchall()
 
 # Connexion à Redis pour récupérer le score de popularité
 REDIS_URL = os.getenv('REDIS_URL', 'redis://redis:6379/0')
@@ -17,8 +60,7 @@ r = redis.StrictRedis.from_url(REDIS_URL)
 
 @app.route('/characters', methods=['GET'])
 def get_characters():
-    cursor.execute("SELECT name, class, level, achievements, alignment FROM characters ORDER BY achievements DESC")
-    rows = cursor.fetchall()
+    rows = fetch_characters()
     
     # Récupérer les achievements et la popularité de Redis
     characters = {}
@@ -53,5 +95,7 @@ def get_characters():
     response.headers['X-Served-By'] = socket.gethostname()
     return response
 
+# Serveur de développement Flask : utilisé seulement si on lance "python app.py".
+# Dans l'image Docker, c'est gunicorn qui sert l'application (voir Dockerfile).
 if __name__ == "__main__":
     app.run(debug=True, host="0.0.0.0", port=80)

@@ -13,4 +13,6 @@ COPY . .
 # Le backend écoute sur le port 80 (le frontend appelle http://backend)
 EXPOSE 80
 
-CMD ["python", "app.py"]
+# Bonus : serveur de production gunicorn (2 workers) au lieu du serveur
+# de développement Flask en mode debug
+CMD ["gunicorn", "--bind", "0.0.0.0:80", "--workers", "2", "--access-logfile", "-", "app:app"]

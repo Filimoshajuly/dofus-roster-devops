@@ -1,0 +1,28 @@
+# Bonus : la popularité est initialisée par un Job Kubernetes
+# (remplace le "kubectl exec ... initialize_popularity.py" manuel).
+# Le Job réutilise l'image du backend, qui contient le script.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: init-popularity
+spec:
+  # Si Postgres/Redis ne sont pas encore prêts, le script échoue et
+  # Kubernetes le relance (jusqu'à 10 fois, avec un délai croissant)
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: init-popularity
+          image: filimosha/dofus-backend:latest
+          command: ["python", "initialize_popularity.py"]
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: POSTGRES_PASSWORD
+            - name: DATABASE_URL
+              value: postgres://postgres:$(POSTGRES_PASSWORD)@db:5432/postgres
+            - name: REDIS_URL
+              value: redis://redis:6379/0
