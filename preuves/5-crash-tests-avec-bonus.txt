@@ -1,0 +1,43 @@
+=== AVANT ===
+<b>11</b> personnages 37%</span> 74%</span> 42%</span> 59%</span> 89%</span> 64%</span> 23%</span> 32%</span> 68%</span> 99%</span> 25%</span> 
+$ kubectl exec deploy/db -- psql -U postgres -c "INSERT ... TestPersistance"
+INSERT 0 1
+
+=== 6b bis : suppression du pod Postgres ===
+$ kubectl delete pod/db-5568b7c7d-679g2
+pod "db-5568b7c7d-679g2" deleted from default namespace
+Waiting for deployment "db" rollout to finish: 0 of 1 updated replicas are available...
+deployment "db" successfully rolled out
+$ kubectl get pods -l app=db
+NAME                 READY   STATUS    RESTARTS   AGE
+db-5568b7c7d-xpk5x   1/1     Running   0          7s
+$ curl (x3)
+<b>12</b> personnages 37%</span> 74%</span> 42%</span> 59%</span> 89%</span> 64%</span> 23%</span> 32%</span> 68%</span> 99%</span> 25%</span> 0%</span> 
+<b>12</b> personnages 37%</span> 74%</span> 42%</span> 59%</span> 89%</span> 64%</span> 23%</span> 32%</span> 68%</span> 99%</span> 25%</span> 0%</span> 
+<b>12</b> personnages 37%</span> 74%</span> 42%</span> 59%</span> 89%</span> 64%</span> 23%</span> 32%</span> 68%</span> 99%</span> 25%</span> 0%</span> 
+$ psql: SELECT name FROM characters WHERE name = TestPersistance
+      name       
+-----------------
+ TestPersistance
+(1 row)
+
+$ logs backend (reconnexion)
+[pod/backend-5d6687c9d8-fdpcn/backend] Connexion à Postgres OK (tentative 1)
+[pod/backend-5d6687c9d8-vwdnf/backend] Connexion à Postgres OK (tentative 1)
+[pod/backend-5d6687c9d8-vwdnf/backend] Connexion à Postgres OK (tentative 1)
+
+=== 6c bis : suppression du pod Redis ===
+$ kubectl delete pod/redis-8454476cf6-qhjzd
+pod "redis-8454476cf6-qhjzd" deleted from default namespace
+deployment "redis" successfully rolled out
+$ kubectl get pods -l app=redis
+NAME                     READY   STATUS    RESTARTS   AGE
+redis-8454476cf6-7cr7l   1/1     Running   0          6s
+$ redis-cli dbsize
+11
+$ curl (x2)
+<b>12</b> personnages 37%</span> 74%</span> 42%</span> 59%</span> 89%</span> 64%</span> 23%</span> 32%</span> 68%</span> 99%</span> 25%</span> 0%</span> 
+<b>12</b> personnages 37%</span> 74%</span> 42%</span> 59%</span> 89%</span> 64%</span> 23%</span> 32%</span> 68%</span> 99%</span> 25%</span> 0%</span> 
+
+$ nettoyage : DELETE TestPersistance
+DELETE 1
