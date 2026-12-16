@@ -1,0 +1,26 @@
+$ kubectl get pods -l app=redis
+NAME                     READY   STATUS    RESTARTS   AGE
+redis-5d85cc97f8-zwrfj   1/1     Running   0          23m
+$ kubectl delete pod/redis-5d85cc97f8-zwrfj
+pod "redis-5d85cc97f8-zwrfj" deleted from default namespace
+$ kubectl get pods
+NAME                       READY   STATUS    RESTARTS   AGE
+backend-5dd488f785-mrsgl   1/1     Running   0          27s
+backend-5dd488f785-wjgwh   1/1     Running   0          48s
+db-bfb645744-6rvvk         1/1     Running   0          6m32s
+frontend-7bb7bbf76-wjmrw   1/1     Running   0          16m
+redis-5d85cc97f8-vz7zq     1/1     Running   0          16s
+$ curl -s localhost:8081 (x3) : popularités affichées
+0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 
+0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 
+0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 0%</span> 
+$ kubectl exec deploy/redis -- redis-cli dbsize
+0
+
+--- Rétablissement ---
+$ kubectl exec deploy/backend -- python initialize_popularity.py
+Scores de popularité initialisés dans Redis.
+$ kubectl exec deploy/redis -- redis-cli dbsize
+11
+$ curl -s localhost:8081 : popularités affichées
+24%</span> 43%</span> 28%</span> 1%</span> 10%</span> 71%</span> 56%</span> 94%</span> 54%</span> 98%</span> 60%</span> 

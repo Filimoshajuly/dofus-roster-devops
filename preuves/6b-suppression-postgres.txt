@@ -1,0 +1,61 @@
+$ kubectl get pods -l app=db
+NAME                 READY   STATUS    RESTARTS   AGE
+db-bfb645744-4k7q8   1/1     Running   0          10m
+$ kubectl delete pod/db-bfb645744-4k7q8
+pod "db-bfb645744-4k7q8" deleted from default namespace
+$ kubectl get pods
+NAME                       READY   STATUS    RESTARTS   AGE
+backend-55f54985d6-l24ch   1/1     Running   0          10m
+backend-55f54985d6-xph2l   1/1     Running   0          7m23s
+db-bfb645744-6rvvk         1/1     Running   0          26s
+frontend-7bb7bbf76-wjmrw   1/1     Running   0          10m
+redis-5d85cc97f8-zwrfj     1/1     Running   0          17m
+$ curl -s localhost:8081 (x4)
+Erreur lors de la récupération des données.
+Erreur lors de la récupération des données.
+Erreur lors de la récupération des données.
+Erreur lors de la récupération des données.
+$ kubectl logs -l app=backend --tail=6
+[pod/backend-55f54985d6-xph2l/backend]   File "/usr/local/lib/python3.12/site-packages/flask/app.py", line 902, in dispatch_request
+[pod/backend-55f54985d6-xph2l/backend]     return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+[pod/backend-55f54985d6-xph2l/backend]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[pod/backend-55f54985d6-xph2l/backend]   File "/app/app.py", line 20, in get_characters
+[pod/backend-55f54985d6-xph2l/backend]     cursor.execute("SELECT name, class, level, achievements, alignment FROM characters ORDER BY achievements DESC")
+[pod/backend-55f54985d6-xph2l/backend] psycopg2.InterfaceError: cursor already closed
+[pod/backend-55f54985d6-l24ch/backend]   File "/app/app.py", line 20, in get_characters
+[pod/backend-55f54985d6-l24ch/backend]     cursor.execute("SELECT name, class, level, achievements, alignment FROM characters ORDER BY achievements DESC")
+[pod/backend-55f54985d6-l24ch/backend] psycopg2.OperationalError: server closed the connection unexpectedly
+[pod/backend-55f54985d6-l24ch/backend] 	This probably means the server terminated abnormally
+[pod/backend-55f54985d6-l24ch/backend] 	before or while processing the request.
+[pod/backend-55f54985d6-l24ch/backend] 
+$ kubectl rollout restart deploy/backend
+deployment.apps/backend restarted
+Waiting for deployment "backend" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "backend" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "backend" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "backend" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "backend" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "backend" rollout to finish: 1 old replicas are pending termination...
+deployment "backend" successfully rolled out
+$ kubectl get pods
+NAME                       READY   STATUS    RESTARTS   AGE
+backend-5dd488f785-mrsgl   1/1     Running   0          5s
+backend-5dd488f785-wjgwh   1/1     Running   0          26s
+db-bfb645744-6rvvk         1/1     Running   0          6m10s
+frontend-7bb7bbf76-wjmrw   1/1     Running   0          16m
+redis-5d85cc97f8-zwrfj     1/1     Running   0          23m
+$ curl -s localhost:8081 (x4)
+<b>11</b> personnages
+servies par : <b>backend-5dd488f785-wjgwh
+<b>11</b> personnages
+servies par : <b>backend-5dd488f785-wjgwh
+<b>11</b> personnages
+servies par : <b>backend-5dd488f785-wjgwh
+<b>11</b> personnages
+servies par : <b>backend-5dd488f785-wjgwh
+$ kubectl exec deploy/db -- psql -U postgres -c "select count(*) from characters"
+ count 
+-------
+    11
+(1 row)
+
