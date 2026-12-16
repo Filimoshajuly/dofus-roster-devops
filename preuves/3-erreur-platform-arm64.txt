@@ -1,0 +1,7 @@
+  Warning  Failed     4s (x3 over 55s)   kubelet            spec.containers{db}: Failed to pull image "filimosha/dofus-db:latest": rpc error: code = NotFound desc = failed to pull and unpack image "docker.io/filimosha/dofus-db:latest": no match for platform in manifest: not found
+NAME                        READY   STATUS             RESTARTS   AGE
+backend-7565cb6559-4c2h2    0/1     ErrImagePull       0          114s
+backend-7565cb6559-hznxv    0/1     ImagePullBackOff   0          114s
+db-7686f67df-2p8gl          0/1     ImagePullBackOff   0          114s
+frontend-75d466cc57-4dhfp   0/1     ImagePullBackOff   0          114s
+redis-5d85cc97f8-zwrfj      1/1     Running            0          114s

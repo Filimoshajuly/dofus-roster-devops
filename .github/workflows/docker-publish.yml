@@ -19,6 +19,15 @@ jobs:
       - name: Récupération du code
         uses: actions/checkout@v4
 
+      # QEMU + Buildx : nécessaires pour construire aussi l'image arm64
+      # (le cluster minikube tourne sur un Mac Apple Silicon = arm64,
+      # alors que le runner GitHub est en amd64)
+      - name: Installation de QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Installation de Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
       - name: Connexion à Docker Hub (identifiants dans les secrets GitHub)
         uses: docker/login-action@v3
         with:
@@ -30,6 +39,8 @@ jobs:
         with:
           context: ./${{ matrix.service }}
           push: true
+          # Image multi-architecture : PC classiques (amd64) et Mac M1/M2/M3 (arm64)
+          platforms: linux/amd64,linux/arm64
           # Deux tags : latest (dernière version) + SHA du commit (traçabilité)
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/dofus-${{ matrix.service }}:latest
