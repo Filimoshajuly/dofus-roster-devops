@@ -1,0 +1,12 @@
+schema: "classroom50/repo-config/v1"
+classroom: "mbds-26-27"
+assignment: "devops"
+owner:
+  username: "Diallo224-timbi"
+  id: 77442600
+  accepted_at: "2026-12-16T12:35:25Z"
+source:
+  owner: "Master-2-MIAGE-MBDS"
+  owner_id: 113390479
+  repo: "estia-26-27-devops"
+  branch: "main"
