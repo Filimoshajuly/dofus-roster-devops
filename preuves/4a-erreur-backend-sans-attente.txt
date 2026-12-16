@@ -1,0 +1,14 @@
+NAME                   IMAGE                COMMAND                  SERVICE   CREATED          STATUS                      PORTS
+dofus-naif-backend-1   dofus-naif-backend   "python app.py"          backend   25 seconds ago   Exited (1) 18 seconds ago   
+dofus-naif-db-1        dofus-naif-db        "docker-entrypoint.s…"   db        25 seconds ago   Up 23 seconds               5432/tcp
+dofus-naif-redis-1     redis:7-alpine       "docker-entrypoint.s…"   redis     25 seconds ago   Up 24 seconds               6379/tcp
+backend-1  | Traceback (most recent call last):
+backend-1  |   File "/app/app.py", line 11, in <module>
+backend-1  |     conn = psycopg2.connect(DATABASE_URL)
+backend-1  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend-1  |   File "/usr/local/lib/python3.12/site-packages/psycopg2/__init__.py", line 122, in connect
+backend-1  |     conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
+backend-1  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend-1  | psycopg2.OperationalError: connection to server at "db" (172.24.0.3), port 5432 failed: Connection refused
+backend-1  | 	Is the server running on that host and accepting TCP/IP connections?
+backend-1  | 

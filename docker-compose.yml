@@ -1,0 +1,72 @@
+# Lance toute l'application Dofus Roster : docker compose up --build
+services:
+  # Base Postgres, avec init.sql embarqué dans l'image
+  db:
+    build: ./db
+    image: dofus-db:local
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      # Les données Postgres survivent à un "docker compose down" (sans -v)
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # pg_isready répond OK seulement quand Postgres accepte les connexions
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Redis : stocke la popularité
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Script lancé une seule fois : initialise la popularité dans Redis
+  # (on réutilise l'image du backend qui contient initialize_popularity.py)
+  init-popularity:
+    build: ./backend
+    image: dofus-backend:local
+    command: ["python", "initialize_popularity.py"]
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/postgres
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: "no"
+
+  # API Flask : /characters
+  backend:
+    build: ./backend
+    image: dofus-backend:local
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/postgres
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      init-popularity:
+        # le backend démarre après la fin (réussie) du script de popularité
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Page web : appelle http://backend (nom du service = nom DNS dans le réseau Compose)
+  frontend:
+    build: ./frontend
+    image: dofus-frontend:local
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  pgdata:
